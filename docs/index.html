@@ -29,24 +29,19 @@ h1 span{color:var(--blue)}
 .links a:hover,#copy:hover,#play:hover{background:var(--blue);color:white;border-color:var(--blue);text-decoration:none}
 svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 main{width:min(1040px,92%,112vh);margin:clamp(30px,4vh,44px) auto 0}
-.views{display:grid;grid-template-columns:1.38fr 1.66fr 1fr;gap:2.4%;align-items:start}
+.views{display:grid;grid-template-columns:0.96fr 1fr 1fr;gap:2%;align-items:start}
 .views h2{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.015em;margin-bottom:14px}
 .panel{position:relative}
 .panel canvas,.panel img{width:100%;height:auto;display:block}
-.panel canvas,.ready .panel img,.demo:not(.ready) .camera span,.demo:not(.ready) .pending{display:none}
+.panel canvas,.ready .panel img,.demo:not(.ready) .camera span{display:none}
 .ready .panel canvas{display:block}
-.room canvas,.object canvas{filter:brightness(1.02)}
-.camera{margin-top:10.3%}
+.room canvas{filter:brightness(1.02)}
+.camera{margin-top:4%}
 .camera :is(img,canvas){aspect-ratio:4/3;object-fit:cover;border-radius:8px}
 .camera span{position:absolute;bottom:8px;left:9px;color:white;border-radius:4px;font-size:12px;background:rgba(0,0,0,.72);padding:1px 7px;font-variant-numeric:tabular-nums}
 .room{aspect-ratio:800/636;overflow:hidden}
-.room img{position:absolute;max-width:none;width:218.182%;left:-110.682%;top:-16.857%}
-.object{margin-top:12%;aspect-ratio:1}
-.object img{height:100%;object-fit:contain}
-.pending{position:absolute;inset:42% 0 auto;color:var(--muted);text-align:center;font-size:14px}
-.moments{text-align:center;font-size:14px;color:var(--muted);margin-top:9px}
-.moments button{color:var(--blue);font-weight:550;padding:7px 9px;text-decoration:underline;text-underline-offset:4px}
-.moments button:hover{color:var(--ink)}
+.room img{position:absolute;max-width:none;width:280%;top:-0.314%;left:-80%}
+.instances img{left:-180%}
 .controls{gap:17px;margin:14px auto 0;width:100%;font-variant-numeric:tabular-nums}
 #play{flex:none;width:40px;height:40px;display:grid;place-items:center;background:var(--ink);border-radius:50%;color:white}
 #play svg{fill:currentColor;stroke:none}
@@ -87,9 +82,9 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
  .authors{margin-top:14px;font-size:16px;gap:14px}.affiliation,.venue{font-size:13px}
  .links{margin-top:16px;gap:7px}.links a{font-size:14px;gap:5px;padding:0 13px}
  main{width:90%;margin-top:33px}
- .views{grid-template-columns:1.26fr 1fr;gap:20px 10px}.views h2{font-size:14px;margin-bottom:9px}
+ .views{grid-template-columns:1fr 1fr;gap:20px 10px}.views h2{font-size:14px;margin-bottom:9px}
  .inputs{grid-column:1/-1}.inputs .camera{margin:0 auto;width:min(76%,340px)}
- .object{margin-top:0}.pending{font-size:12px}.moments{font-size:13px}.moments button{padding:8px 5px}.controls{margin-top:13px;gap:10px}output{font-size:12px;min-width:76px}
+ .controls{margin-top:13px;gap:10px}output{font-size:12px;min-width:76px}
  .demo figcaption{text-align:left}.demo figcaption,figcaption,.note{font-size:14px}
  section{margin-top:36px;padding-top:30px}section p{font-size:16px}
  td,th{padding:10px 3px}table,thead{font-size:13px}pre{font-size:12px}
@@ -130,29 +125,28 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
 </header>
 <main>
   <figure class="demo" aria-label="Interactive ScanNet200 sequence">
-    <video hidden muted loop playsinline preload="auto" src="assets/scan.mp4" aria-hidden="true"></video>
+    <video hidden muted loop playsinline preload="auto" src="assets/scan.mp4?v=cloud" aria-hidden="true"></video>
     <div class="views">
       <div class="inputs">
         <h2>RGB input</h2>
         <div class="panel camera">
-          <img src="assets/frames/rgb1600_c.jpg" alt="Camera view of the folding ladder">
+          <img src="assets/frames/rgb1600_c.jpg" alt="RGB frame from the room scan">
           <canvas width="640" height="480" data-x="0" data-y="80" role="img" aria-label="Camera moving around the room"></canvas>
           <span id="rgb-frame">Frame 1600</span>
         </div>
       </div>
       <div>
-        <h2>3D instance map</h2>
+        <h2>RGB point cloud</h2>
         <div class="panel room">
-          <img src="assets/whole_scene_poster.jpg" alt="Room segmented into individual objects">
-          <canvas width="800" height="636" data-x="640" data-y="2" role="img" aria-label="The accumulated 3D map, with a color for each instance"></canvas>
+          <img src="assets/scan-poster.jpg" alt="Observed 3D points in their natural colors">
+          <canvas width="800" height="636" data-x="640" data-y="2" role="img" aria-label="A growing point cloud colored by ScanNet mesh vertex RGB"></canvas>
         </div>
       </div>
       <div>
-        <h2>Ladder close-up</h2>
-        <div class="panel object">
-          <img src="assets/frames/F_s7_t40.png" alt="Ladder identified in blue">
-          <canvas width="480" height="480" data-x="1440" data-y="80" role="img" aria-label="Detail of the blue ladder in the map"></canvas>
-          <span class="pending" hidden>Not yet observed</span>
+        <h2>Instance segmentation</h2>
+        <div class="panel room instances">
+          <img src="assets/scan-poster.jpg" alt="The same room colored by instance ID">
+          <canvas width="800" height="636" data-x="1440" data-y="2" role="img" aria-label="EmbodiedDINO assigns a distinct color to each object instance"></canvas>
         </div>
       </div>
     </div>
@@ -164,16 +158,11 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
       <input type="range" min="0" max="49" value="40" aria-label="Scan step" disabled>
       <output>Step 40 / 49</output>
     </div>
-    <div class="moments">See the ladder at
-      <button data-step="10" disabled>Step 10</button>
-      <button data-step="40" disabled>Step 40</button>
-      <button data-step="43" disabled>Step 43</button>
-    </div>
-    <figcaption><strong>Different views, the same ladder.</strong> The camera turns away and returns from a different angle. The ladder stays blue in the close-up (ID 20), with a second ID appearing briefly at steps 37–38.</figcaption>
+    <figcaption><strong>One room, two ways to see it.</strong> As the camera moves, the center view shows the observed points in their original colors. On the right, EmbodiedDINO colors each object by its predicted identity. Gray points are unassigned.</figcaption>
   </figure>
   <section id="method">
     <h2>How does the same object keep its identity?</h2>
-    <p>A camera sees the front of a ladder, turns away, then catches its narrow side. The two depth maps may share very little surface. EmbodiedDINO uses what the object looks like to help match those partial views.</p>
+    <p>As the camera moves past an object, its visible surface changes. Two views can have little geometry in common. EmbodiedDINO uses visual features to help the model recognize the same object from a new angle.</p>
     <p>At each step, we project features from a frozen DINOv2 model onto the visible 3D points. We pool features within each object mask and keep fine detail at each point. Both signals enter the 3D network before it predicts instances, so the existing online merger can associate them across views.</p>
     <figure class="diagram">
       <a href="assets/fig2_pipeline.png" aria-label="Open the full-resolution method diagram"><img src="assets/fig2_pipeline.png" alt="RGB-D projection, object-level pooling in the encoder and point-level fusion in the decoder feed the existing instance decoder and online merger." loading="lazy"></a>
@@ -280,8 +269,6 @@ const slider = demo.querySelector('input');
 const play = document.querySelector('#play');
 const output = demo.querySelector('output');
 const frame = document.querySelector('#rgb-frame');
-const jumps = [...demo.querySelectorAll('[data-step]')];
-const pending = demo.querySelector('.pending');
 const panels = [...demo.querySelectorAll('canvas')].map(canvas => ({
   ctx: canvas.getContext('2d'), x: Number(canvas.dataset.x),
   y: Number(canvas.dataset.y), width: canvas.width, height: canvas.height
@@ -295,7 +282,6 @@ function render(seconds) {
   for (const {ctx,x,y,width,height} of panels) {
     ctx.drawImage(video, x,y,width,height, 0,0,width,height);
   }
-  pending.hidden = step >= 9;
   frame.textContent = 'Frame ' + sample * 20;
   slider.value = step;
   slider.style.setProperty('--progress', (step / 49 * 100) + '%');
@@ -325,20 +311,18 @@ video.onplay = () => { playbackState(); refresh(); };
 video.onpause = playbackState;
 video.onseeked = () => render(video.currentTime);
 slider.oninput = () => jump(Number(slider.value));
-jumps.forEach(button => button.onclick = () => jump(Number(button.dataset.step)));
 function ready() {
   if (demo.classList.contains('ready')) return;
   render(video.currentTime);
   demo.classList.add('ready');
-  [slider,play,...jumps].forEach(el => el.disabled = false);
+  [slider,play].forEach(el => el.disabled = false);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) jump(40);
   else start();
 }
 function fallback() {
   demo.classList.remove('ready');
   demo.querySelector('.controls').style.display = 'none';
-  demo.querySelector('.moments').hidden = true;
-  demo.querySelector('figcaption').textContent = 'Replay unavailable. The paper shows the ladder across three viewpoints in Figure 1.';
+  demo.querySelector('figcaption').textContent = 'Replay unavailable. The stills show the camera input, RGB point cloud and predicted instances at step 40.';
 }
 video.onloadeddata = ready;
 video.onerror = fallback;
