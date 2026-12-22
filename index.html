@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="EmbodiedDINO uses dense visual features for online 3D instance segmentation. AAAI-27 paper, code and video comparisons on ScanNet200.">
+<title>EmbodiedDINO · AAAI-27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+  /* Design plan: cool paper-white ground, one deep-blue accent plus the paper's own terracotta for "ours";
+     left-aligned academic layout, wide figure bands, serif only for the abstract.
+     Order of the page is the order of the argument: claim -> population -> one example -> diagnosis -> method -> evidence -> limits. */
+  :root {
+    --bg: #f4f6f8;
+    --surface: #ffffff;
+    --ink: #12171d;
+    --muted: #59646f;
+    --accent: #1d5c8a;
+    --accent-soft: #e6eef5;
+    --ours: #b4552f;
+    --rule: #dbe1e7;
+    --shadow: 0 1px 2px rgba(18, 23, 29, .06), 0 8px 24px rgba(18, 23, 29, .05);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1216;
+      --surface: #161c22;
+      --ink: #e6ecf2;
+      --muted: #9aa6b2;
+      --accent: #79b6dc;
+      --accent-soft: #1b2833;
+      --ours: #e08a63;
+      --rule: #263039;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1216;
+    --surface: #161c22;
+    --ink: #e6ecf2;
+    --muted: #9aa6b2;
+    --accent: #79b6dc;
+    --accent-soft: #1b2833;
+    --ours: #e08a63;
+    --rule: #263039;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .3);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0 72px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+
+  /* ---- hero ---- */
+  header.hero { padding-block: 56px 28px; border-bottom: 1px solid var(--rule); }
+  .eyebrow {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  h1 {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-weight: 600; font-size: clamp(28px, 4.4vw, 46px); line-height: 1.14;
+    letter-spacing: -.015em; text-wrap: balance; margin: 18px 0 0;
+  }
+  .sub {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: clamp(16px, 2vw, 19px); color: var(--muted); margin-top: 12px; max-width: 46ch;
+  }
+  .authors { margin-top: 24px; font-size: 16.5px; }
+  .affil { color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+  .links a {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 13.5px; font-weight: 500; text-decoration: none;
+    padding: 9px 15px; border-radius: 999px; border: 1px solid var(--rule);
+    background: var(--surface); color: var(--ink); transition: border-color .15s, color .15s;
+  }
+  .links a:hover, .links a:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .links a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .links a.primary:hover, .links a.primary:focus-visible { filter: brightness(1.08); color: #fff; }
+
+  /* ---- sections ---- */
+  section { padding-block: 44px 0; }
+  h2 {
+    font-family: "Space Grotesk", Inter, sans-serif;
+    font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 8px;
+  }
+  h2 .num { color: var(--accent); margin-right: 10px; font-variant-numeric: tabular-nums; }
+  .lede {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: 18.5px; line-height: 1.5; max-width: 62ch; margin: 0 0 20px; color: var(--ink);
+  }
+  .lede b { font-weight: 600; color: var(--ours); }
+  .abstract {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: 17px; line-height: 1.66; max-width: 74ch; margin: 0;
+  }
+  .abstract b { font-weight: 600; color: var(--ours); }
+
+  figure { margin: 0; }
+  figure img, video { display: block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
+  .frame { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 10px; box-shadow: var(--shadow); }
+  .frame.white { background: #fff; }
+  figcaption { font-size: 13.5px; color: var(--muted); margin-top: 12px; line-height: 1.55; }
+  figcaption b { color: var(--ink); font-weight: 600; }
+
+  .split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  @media (max-width: 720px) { .split { grid-template-columns: 1fr; gap: 20px; } }
+
+  /* ---- stats ---- */
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .stats.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 860px) { .stats.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .stats, .stats.four { grid-template-columns: 1fr; } }
+  .stat { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; }
+  .stat .k { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .stat .v { font-family: "Space Grotesk", Inter, sans-serif; font-size: 26px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat .v .arrow { color: var(--muted); font-weight: 500; margin: 0 6px; }
+  .stat .v .hi { color: var(--ours); }
+  .stat .n { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* ---- proportional strip ---- */
+  .strip { display: flex; height: 14px; border-radius: 999px; overflow: hidden; border: 1px solid var(--rule); background: var(--surface); }
+  .strip .a { background: var(--ours); }
+  .strip .b { background: var(--accent-soft); }
+  .stripkey { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .stripkey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+  /* ---- table ---- */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; min-width: 520px; }
+  th, td { padding: 9px 14px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--rule); }
+  tbody tr + tr td { border-top: 1px solid var(--rule); }
+  tr.group td { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--bg); border-top: 1px solid var(--rule); }
+  tr.ours td { font-weight: 600; }
+  tr.ours td:first-child { color: var(--ours); }
+  td.dim { color: var(--muted); }
+
+  /* ---- limits ---- */
+  .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 720px) { .limits { grid-template-columns: 1fr; } }
+  .limit { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--ours); border-radius: 10px; padding: 14px 16px; }
+  .limit .k { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .limit p { margin: 6px 0 0; font-size: 14.5px; }
+
+  /* ---- paper pages ---- */
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .page {
+    position: relative; padding: 0; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden;
+    background: #fff; cursor: zoom-in; transition: border-color .15s, transform .15s;
+  }
+  .page:hover, .page:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+  .page img { display: block; width: 100%; height: auto; }
+  .page span {
+    position: absolute; left: 6px; bottom: 6px; font-size: 11px; font-variant-numeric: tabular-nums;
+    background: rgba(18, 23, 29, .78); color: #fff; padding: 1px 7px; border-radius: 999px;
+  }
+  .pagenote { font-size: 13.5px; color: var(--muted); margin-top: 14px; }
+
+  /* lightbox */
+  #lb {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    background: rgba(8, 11, 14, .92); padding: 24px;
+  }
+  #lb.open { display: flex; }
+  #lb img { max-width: 100%; max-height: 92vh; border-radius: 6px; }
+  #lb button {
+    position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
+    background: #fff; color: #12171d; border: 0; border-radius: 999px; padding: 8px 16px;
+    font: 500 14px Inter, sans-serif; cursor: pointer;
+  }
+
+  /* ---- bibtex ---- */
+  .code { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+  pre { margin: 0; padding: 18px 18px 18px; overflow-x: auto; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .copy {
+    position: absolute; top: 10px; right: 10px; border: 1px solid var(--rule); background: var(--bg); color: var(--muted);
+    border-radius: 7px; padding: 5px 11px; font: 500 12.5px Inter, sans-serif; cursor: pointer;
+  }
+  .copy:hover, .copy:focus-visible { color: var(--accent); border-color: var(--accent); }
+
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Accepted at AAAI-27</div>
+    <h1>EmbodiedDINO: Stabilizing Online 3D Instance Segmentation with Dense Visual Representations</h1>
+    <p class="sub">An object should keep one identity while the camera never stops moving. We put that evidence into the representation itself, before any instance is decoded.</p>
+    <div class="authors"><a href="mailto:24210240346@m.fudan.edu.cn">Xinyi Xie</a>, <a href="mailto:wfge@fudan.edu.cn">Weifeng Ge</a></div>
+    <div class="affil">Fudan University, Shanghai, China</div>
+    <nav class="links" aria-label="Page sections and paper links">
+      <a class="primary" href="assets/EmbodiedDINO.pdf">Paper (PDF)</a>
+      <a href="assets/EmbodiedDINO-code.zip" download>Code (ZIP)</a>
+      <a href="#population">The whole run</a>
+      <a href="#whole-scene">Whole scene</a>
+      <a href="#example">One object</a>
+      <a href="#diagnosis">Diagnosis</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#paper">Preview</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+  </header>
+
+  <section id="abstract">
+    <h2><span class="num">01</span>What this is</h2>
+    <p class="abstract">
+      Online 3D instance segmentation identifies and maintains object instances from a stream of posed RGB-D frames.
+      Beyond per-frame accuracy, the system needs representations that stay stable as the viewpoint changes, because
+      its scene state is maintained by associating per-frame instances over time, and an association rule can only
+      work with what the representation provides. Partial geometry is a poor source of that stability: one depth frame
+      records one visible surface, so two views of the same object supply substantially different geometry. Existing
+      online methods have a second source available, the synchronized RGB frame, but they transfer it through mask
+      lifting, which keeps region support and discards the dense visual descriptors underneath. We introduce
+      <b>EmbodiedDINO</b>, a representation-centric framework that lifts frozen dense visual descriptors onto the
+      visible 3D observation and reads that single field at two granularities, per point across the decoder and pooled
+      per lifted mask in the early encoder, enriching the per-frame proposal representation before any instance is
+      decoded. Decoding, association, the prediction heads and the training objective are unchanged, so a matched
+      comparison attributes the gain to the representation. Over three seeds on all 312 ScanNet200 validation scenes,
+      class-agnostic AP rises from 44.7 to 51.0 and class-sensitive AP over 198 categories from 15.1 to 27.6; per-frame
+      proposals fit objects more tightly before association and the links the merger accepts become more precise. Where
+      the descriptors enter matters, not only that they are present: routing the same descriptors alongside the decoder
+      instead of into the proposal representation recovers 0.8 of the 6.3 points. The gain transfers to SceneNN but not
+      to 3RScan.
+    </p>
+  </section>
+
+  <section id="population">
+    <h2><span class="num">02</span>The whole run, not one scene</h2>
+    <p class="lede">Every number below is computed on <b>all 312 validation scenes</b> with the same evaluator, over three
+      training seeds. Nothing here is a selected example; the single-scene video comes after this, as an illustration of
+      what the population result looks like at one object.</p>
+
+    <div class="stats four">
+      <div class="stat">
+        <div class="k">Class-agnostic AP</div>
+        <div class="v">44.7<span class="arrow">→</span><span class="hi">51.0</span></div>
+        <div class="n">Matched online baseline</div>
+      </div>
+      <div class="stat">
+        <div class="k">Class-sensitive AP · 198 classes</div>
+        <div class="v">15.1<span class="arrow">→</span><span class="hi">27.6</span></div>
+        <div class="n">Same data, schedule, evaluator</div>
+      </div>
+      <div class="stat">
+        <div class="k">Per-scene coverage</div>
+        <div class="v">0.698<span class="arrow">→</span><span class="hi">0.731</span></div>
+        <div class="n">Mean over all 312 scenes</div>
+      </div>
+      <div class="stat">
+        <div class="k">Scenes where coverage is higher</div>
+        <div class="v"><span class="hi">75.6%</span></div>
+        <div class="n">236 of 312 scenes</div>
+      </div>
+    </div>
+
+    <div style="margin-top:18px">
+      <div class="strip" role="img" aria-label="236 of 312 validation scenes have higher coverage with EmbodiedDINO">
+        <div class="a" style="width:75.6%"></div><div class="b" style="width:24.4%"></div>
+      </div>
+      <div class="stripkey">
+        <span><i style="background:var(--ours)"></i>236 scenes, EmbodiedDINO higher</span>
+        <span><i style="background:var(--accent-soft)"></i>76 scenes, host equal or higher</span>
+        <span>Coverage: mean best IoU of any displayed prediction over ground-truth objects, every scene, no selection.</span>
+      </div>
+    </div>
+
+    <div class="tablewrap" style="margin-top:26px">
+      <table>
+        <caption class="sr-only" style="position:absolute;left:-9999px">Per-seed results over the three training seeds</caption>
+        <thead>
+          <tr><th scope="col">Arm</th><th scope="col">Seed 123</th><th scope="col">Seed 2050318485</th><th scope="col">Seed 7</th><th scope="col">Mean ± SD</th><th scope="col">Δ vs host</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="6">Class-agnostic AP · all 312 scenes</td></tr>
+          <tr><td>Matched host</td><td>45.01</td><td>44.13</td><td>44.89</td><td>44.68 ± 0.48</td><td class="dim">—</td></tr>
+          <tr class="ours"><td>EmbodiedDINO</td><td>51.13</td><td>50.92</td><td>50.99</td><td>51.01 ± 0.11</td><td>+6.34 ± 0.39</td></tr>
+          <tr class="group"><td colspan="6">Class-sensitive AP · 198 classes</td></tr>
+          <tr><td>Matched host</td><td>14.46</td><td>15.84</td><td>15.09</td><td>15.13 ± 0.69</td><td class="dim">—</td></tr>
+          <tr class="ours"><td>EmbodiedDINO</td><td>27.60</td><td>28.41</td><td>26.74</td><td>27.58 ± 0.84</td><td>+12.45</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pagenote">Three seeds, 123 / 2050318485 / 7, identical initialisation and data order across arms; the paired
+      gain is positive in every seed (6.12 / 6.79 / 6.10 AP). The class-sensitive arm is evaluated on 128 scenes where
+      predictions meet the matched criterion; class-agnostic numbers use all 312. Per-seed tables and the evaluator
+      protocol are in Appendix F and G.</p>
+  </section>
+
+  <section id="whole-scene">
+    <h2><span class="num">03</span>The whole scene, step by step</h2>
+    <p class="lede">Same scene, same fifty steps, but nothing is cropped to one object: every accumulated point is
+      painted with the identity that owns it, so the whole room is visible as it is carved into instances while the
+      camera moves.</p>
+    <figure>
+      <div class="frame" style="padding:0">
+        <video src="assets/whole_scene_replay.mp4" poster="assets/whole_scene_poster.jpg" controls muted loop playsinline preload="metadata"></video>
+      </div>
+      <figcaption><b>Whole-room scene state at every online step: host left, EmbodiedDINO right, one fixed oblique
+        camera, the same vertices on both sides.</b> Colour is the scene-state instance ID, and within a panel one
+        colour is one identity across steps, so a colour that changes on a surface is an identity that changed. The
+        counter under each panel is the number of distinct state instances with at least one drawn vertex and score at
+        least 0.5 (host 12 → 54, EmbodiedDINO 6 → 43 over the clip); the strip below names the five largest instances in
+        view with their IDs and point counts, so a colour change can be traced to an ID. A vertex is drawn once an
+        accumulated point lies within 5 cm of it.</figcaption>
+    </figure>
+    <p class="pagenote">One scene out of the 312 measured above, shown here because a population statistic does not
+      show what an identity change looks like. The instance count is a readout, not a score: a lower count can mean
+      fewer fragments of the same object, or fewer objects found. What is measured is in the sections above and below.</p>
+  </section>
+
+  <section id="example">
+    <h2><span class="num">04</span>One object inside that population</h2>
+    <p class="lede">The section above showed the room; this follows one object inside it, a ladder, over the same fifty steps. It is not evidence
+      on its own: it is what the 236-of-312 result looks like when you follow one identity through time.</p>
+    <div class="split">
+      <figure>
+        <div class="frame" style="padding:0">
+          <video src="assets/idsplit.mp4" poster="assets/poster.jpg" controls muted loop playsinline preload="metadata"></video>
+        </div>
+        <figcaption><b>Fifty online steps, host on the left, EmbodiedDINO on the right.</b> The camera is fixed and every
+          point takes the colour of the scene-state instance that owns it, so a colour change on the ladder is an
+          identity change. The readout under each panel names the instance IDs covering the ladder at that step: the
+          host walks through 8 → 34 → 36 → 35 → 38, EmbodiedDINO stays at 20 and briefly picks up a second ID at steps
+          37–38.</figcaption>
+      </figure>
+      <div>
+        <figure>
+          <div class="frame white">
+            <img src="assets/fig1_idsplit.png" alt="Three views of the same ladder with the scene-state identity assigned by the host and by EmbodiedDINO">
+          </div>
+          <figcaption><b>Three steps, same object.</b> With geometry and masks alone the host gives the ladder a new ID
+            as the view changes; with dense descriptors in the per-frame representation it keeps essentially one.
+            Both models are the seed-7 checkpoints evaluated in the paper, and both are drawn from the same vertices
+            with the same colour rule.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="diagnosis">
+    <h2><span class="num">05</span>Why the fix is in the representation</h2>
+    <p class="lede">Replacing the merger with ground-truth links keeps <b>5.95 of the 6.31 AP</b> — 94% of the gain is
+      already there before association runs. That is why we change what association sees, not how it decides.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="k">Total gain</div>
+        <div class="v">+6.31</div>
+        <div class="n">EmbodiedDINO − host, AP</div>
+      </div>
+      <div class="stat">
+        <div class="k">Gain with oracle links</div>
+        <div class="v"><span class="hi">+5.95</span></div>
+        <div class="n">94% present before association</div>
+      </div>
+      <div class="stat">
+        <div class="k">Precision of accepted links</div>
+        <div class="v">0.886<span class="arrow">→</span><span class="hi">0.917</span></div>
+        <div class="n">8–11% fewer links accepted, 20–28% fewer cross-identity merges</div>
+      </div>
+    </div>
+    <p class="pagenote">The merger, the query decoder, the prediction heads and the training objective are the host's own in
+      both arms. The oracle decomposition replays each model with the merger's decisions replaced by ground-truth-guided
+      ones; it is read as evidence that the gain sits before association, not as an upper bound.</p>
+  </section>
+
+  <section id="method">
+    <h2><span class="num">06</span>Method</h2>
+    <figure>
+      <div class="frame white">
+        <img src="assets/fig2_pipeline.png" alt="Pipeline: FastSAM masks and frozen DINOv2 descriptors lifted onto visible points, fused per point in the sparse decoder and per mask in the early encoder">
+      </div>
+      <figcaption><b>Only the representation changes.</b> FastSAM masks and frozen DINOv2 descriptors are lifted onto the
+        points visible at time <i>t</i>. The descriptor field then enriches the sparse backbone on two levels: per point
+        across every decoder scale, and pooled per lifted mask in the early encoder. The query decoder, the prediction
+        heads, the online merger and the training objective are the host's own.</figcaption>
+    </figure>
+    <p class="pagenote">Where the descriptors enter matters as much as whether they do. Routing the same descriptors
+      alongside the decoder instead of into the proposal representation recovers 0.8 of the 6.3 points; the
+      parameter-matched side branch recovers 0.8; FastSAM's own encoder features recover 0.8. Point-level alone gains
+      5.2, object-level alone 4.9, and both together 6.3 — the second level is a consistent increment, not a
+      substitute.</p>
+  </section>
+
+  <section id="results">
+    <h2><span class="num">07</span>Results</h2>
+    <div class="tablewrap">
+      <table>
+        <caption class="sr-only" style="position:absolute;left:-9999px">Class-agnostic instance segmentation on ScanNet200</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">AP</th><th scope="col">AP50</th><th scope="col">AP25</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="4">Online methods, published</td></tr>
+          <tr><td>SAM3D</td><td>20.2</td><td>35.7</td><td>55.5</td></tr>
+          <tr><td>ESAM</td><td>42.2</td><td>63.7</td><td>79.6</td></tr>
+          <tr><td>ESAM-E</td><td>43.4</td><td>65.4</td><td>80.9</td></tr>
+          <tr><td>AutoSeg3D</td><td>45.5</td><td>66.7</td><td>81.0</td></tr>
+          <tr><td>AutoSeg3D-E</td><td>46.2</td><td>67.9</td><td>81.7</td></tr>
+          <tr class="group"><td colspan="4">Controlled comparison, three seeds</td></tr>
+          <tr><td>Matched host</td><td>44.7</td><td>66.0</td><td>80.7</td></tr>
+          <tr class="ours"><td>EmbodiedDINO</td><td>51.0</td><td>72.3</td><td>83.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pagenote">Class-agnostic instance segmentation on ScanNet200 validation, means over three training seeds.
+      Only the per-frame representation differs between the last two rows. Offline full-scene references and the
+      zero-shot transfer table are in the paper.</p>
+
+    <div class="tablewrap" style="margin-top:18px">
+      <table>
+        <caption class="sr-only" style="position:absolute;left:-9999px">Representation diagnostics and transfer</caption>
+        <thead>
+          <tr><th scope="col">Diagnostic</th><th scope="col">Host</th><th scope="col">Ours</th><th scope="col">Reading</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Mean best IoU, top-10 frame proposals</td><td>65.9</td><td>68.0</td><td class="dim">proposals tighter before association</td></tr>
+          <tr><td>Recall at IoU 0.75</td><td>56.6</td><td>60.5</td><td class="dim">the tail improves most</td></tr>
+          <tr><td>Cross-view R@1, all categories</td><td>62.3</td><td>65.1</td><td class="dim">same instance retrieved across views</td></tr>
+          <tr><td>Cross-view R@1, same category</td><td>73.6</td><td>73.9</td><td class="dim">no change; the gain is across identities</td></tr>
+          <tr><td>SceneNN zero-shot AP</td><td>27.6</td><td>33.6</td><td class="dim">+6.0 transfers</td></tr>
+          <tr><td>3RScan zero-shot AP</td><td>14.2</td><td>14.3</td><td class="dim">+0.1, interval includes zero</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="limits">
+    <h2><span class="num">08</span>Where it does not help</h2>
+    <div class="limits">
+      <div class="limit">
+        <div class="k">Same-category retrieval</div>
+        <p>Unchanged (73.6 → 73.9). Dense descriptors separate objects of different kinds better, not two instances of
+          one kind.</p>
+      </div>
+      <div class="limit">
+        <div class="k">3RScan transfer</div>
+        <p>+0.1 AP with the interval including zero. The SceneNN gain does not carry over to a different acquisition.</p>
+      </div>
+      <div class="limit">
+        <div class="k">The object-level path alone</div>
+        <p>Adds 0.6 class-agnostic AP and nothing to class-sensitive AP; the point-level write does most of the work.</p>
+      </div>
+      <div class="limit">
+        <div class="k">Not tested</div>
+        <p>Point-level evidence is never read from the encoder, and object-level enrichment is frame-local — no temporal
+          memory is aggregated.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="qualitative">
+    <h2><span class="num">09</span>Qualitative</h2>
+    <figure>
+      <div class="frame white">
+        <img src="assets/qualitative.jpg" alt="Three scenes comparing ground truth, the matched host and EmbodiedDINO; red boxes mark objects the host splits">
+      </div>
+      <figcaption><b>Ground truth, host, EmbodiedDINO, left to right in each row.</b> Red boxes mark ground-truth objects
+        the host splits into more predicted instances than EmbodiedDINO does, drawn identically on all three panels.
+        Colours distinguish instances within a panel and carry no meaning across panels, so fragmentation appears as
+        several colours on one surface. These are favourable cases chosen by a stated rule; the random sets and the
+        scenes where EmbodiedDINO loses coverage are in Appendix J.</figcaption>
+    </figure>
+  </section>
+
+  <section id="paper">
+    <h2><span class="num">10</span>The paper · 18 pages</h2>
+    <div class="pages" id="pages">
+      <button class="page" data-src="assets/pages/p01.jpg" aria-label="Page 1"><img src="assets/pages/p01.jpg" alt="Page 1" loading="lazy"><span>1</span></button>
+      <button class="page" data-src="assets/pages/p02.jpg" aria-label="Page 2"><img src="assets/pages/p02.jpg" alt="Page 2" loading="lazy"><span>2</span></button>
+      <button class="page" data-src="assets/pages/p03.jpg" aria-label="Page 3"><img src="assets/pages/p03.jpg" alt="Page 3" loading="lazy"><span>3</span></button>
+      <button class="page" data-src="assets/pages/p04.jpg" aria-label="Page 4"><img src="assets/pages/p04.jpg" alt="Page 4" loading="lazy"><span>4</span></button>
+      <button class="page" data-src="assets/pages/p05.jpg" aria-label="Page 5"><img src="assets/pages/p05.jpg" alt="Page 5" loading="lazy"><span>5</span></button>
+      <button class="page" data-src="assets/pages/p06.jpg" aria-label="Page 6"><img src="assets/pages/p06.jpg" alt="Page 6" loading="lazy"><span>6</span></button>
+      <button class="page" data-src="assets/pages/p07.jpg" aria-label="Page 7"><img src="assets/pages/p07.jpg" alt="Page 7" loading="lazy"><span>7</span></button>
+      <button class="page" data-src="assets/pages/p08.jpg" aria-label="Page 8"><img src="assets/pages/p08.jpg" alt="Page 8" loading="lazy"><span>8</span></button>
+      <button class="page" data-src="assets/pages/p09.jpg" aria-label="Page 9"><img src="assets/pages/p09.jpg" alt="Page 9" loading="lazy"><span>9</span></button>
+      <button class="page" data-src="assets/pages/p10.jpg" aria-label="Page 10"><img src="assets/pages/p10.jpg" alt="Page 10" loading="lazy"><span>10</span></button>
+      <button class="page" data-src="assets/pages/p11.jpg" aria-label="Page 11"><img src="assets/pages/p11.jpg" alt="Page 11" loading="lazy"><span>11</span></button>
+      <button class="page" data-src="assets/pages/p12.jpg" aria-label="Page 12"><img src="assets/pages/p12.jpg" alt="Page 12" loading="lazy"><span>12</span></button>
+      <button class="page" data-src="assets/pages/p13.jpg" aria-label="Page 13"><img src="assets/pages/p13.jpg" alt="Page 13" loading="lazy"><span>13</span></button>
+      <button class="page" data-src="assets/pages/p14.jpg" aria-label="Page 14"><img src="assets/pages/p14.jpg" alt="Page 14" loading="lazy"><span>14</span></button>
+      <button class="page" data-src="assets/pages/p15.jpg" aria-label="Page 15"><img src="assets/pages/p15.jpg" alt="Page 15" loading="lazy"><span>15</span></button>
+      <button class="page" data-src="assets/pages/p16.jpg" aria-label="Page 16"><img src="assets/pages/p16.jpg" alt="Page 16" loading="lazy"><span>16</span></button>
+      <button class="page" data-src="assets/pages/p17.jpg" aria-label="Page 17"><img src="assets/pages/p17.jpg" alt="Page 17" loading="lazy"><span>17</span></button>
+      <button class="page" data-src="assets/pages/p18.jpg" aria-label="Page 18"><img src="assets/pages/p18.jpg" alt="Page 18" loading="lazy"><span>18</span></button>
+    </div>
+    <p class="pagenote">The <a href="assets/EmbodiedDINO.pdf">extended paper</a> includes the technical appendix (Sections A–K)
+      with every per-seed run, the diagnostics behind the third table, the non-selected qualitative sets and the transfer
+      details. Click a page to enlarge.</p>
+  </section>
+
+  <section id="bibtex">
+    <h2><span class="num">11</span>Cite</h2>
+    <div class="code">
+      <button class="copy" id="copy">Copy</button>
+      <pre id="bib">@inproceedings{xie2027embodieddino,
+  title     = {{EmbodiedDINO}: Stabilizing Online {3D} Instance Segmentation
+               with Dense Visual Representations},
+  author    = {Xie, Xinyi and Ge, Weifeng},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}</pre>
+    </div>
+  </section>
+
+  <footer>
+    <a href="assets/EmbodiedDINO-code.zip" download>Download research code</a> · <a href="https://github.com/Xin200203/EmbodiedDINO">GitHub</a> · Datasets and model weights are not included.
+    <a href="mailto:24210240346@m.fudan.edu.cn">Contact Xinyi Xie</a>
+  </footer>
+</div>
+
+<div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged page">
+  <button id="lbclose" type="button">Close</button>
+  <img id="lbimg" alt="">
+</div>
+
+<script>
+  (function () {
+    var lb = document.getElementById('lb');
+    var img = document.getElementById('lbimg');
+    var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
+
+    function open(el) {
+      img.src = el.getAttribute('data-src');
+      img.alt = 'Page ' + el.querySelector('span').textContent + ' of the paper';
+      lb.classList.add('open');
+      document.getElementById('lbclose').focus();
+    }
+    function close() {
+      lb.classList.remove('open');
+      img.removeAttribute('src');
+    }
+    pages.forEach(function (el) {
+      el.addEventListener('click', function () { open(el); });
+    });
+    lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    document.getElementById('lbclose').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') { close(); return; }
+      var cur = pages.findIndex(function (el) { return el.getAttribute('data-src') === img.getAttribute('src'); });
+      if (e.key === 'ArrowRight' && cur < pages.length - 1) open(pages[cur + 1]);
+      if (e.key === 'ArrowLeft' && cur > 0) open(pages[cur - 1]);
+    });
+
+    var btn = document.getElementById('copy');
+    btn.addEventListener('click', function () {
+      var text = document.getElementById('bib').textContent;
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { select(text); });
+      } else { select(text); }
+      function select(t) {
+        var r = document.createRange(); r.selectNodeContents(document.getElementById('bib'));
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = 'Select again to copy';
+      }
+    });
+  })();
+</script>
+</html>
