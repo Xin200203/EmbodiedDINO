@@ -118,13 +118,13 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
   <div class="authors"><a href="mailto:24210240346@m.fudan.edu.cn">Xinyi Xie</a><a href="mailto:wfge@fudan.edu.cn">Weifeng Ge*</a></div>
   <p class="affiliation">Fudan University · Shanghai, China</p>
   <nav class="links" aria-label="Research resources">
-    <a href="assets/EmbodiedDINO.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5"/></svg>Paper</a>
+    <a href="assets/EmbodiedDINO.pdf?v=ready17" title="Read the 17-page paper and technical appendix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h5"/></svg>Paper</a>
     <a href="https://github.com/Xin200203/EmbodiedDINO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Code</a>
     <a href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5C5 5 3 9 3 14v4h7v-7H6q0-3 4-4zM21 5c-5 0-7 4-7 9v4h7v-7h-4q0-3 4-4z"/></svg>BibTeX</a>
   </nav>
 </header>
 <main>
-  <figure class="demo" aria-label="Interactive ScanNet200 sequence">
+  <figure id="demo" class="demo" aria-label="Interactive ScanNet200 sequence">
     <video hidden muted loop playsinline preload="auto" src="assets/scan.mp4?v=cloud" aria-hidden="true"></video>
     <div class="views">
       <div class="inputs">
@@ -191,7 +191,7 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
           <tr><th scope="row">EmbodiedDINO</th><td>51.0</td><td>72.3</td><td>83.8</td></tr>
         </tbody>
       </table>
-      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=6">Table 1</a> · The first five rows are published results. We trained the last two methods under the same protocol and report the mean across three seeds.</p>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf?v=ready17#page=5">Table 1</a> · The first five rows are published results. We trained the last two methods under the same protocol and report the mean across three seeds.</p>
     </div>
     <div id="classes" class="benchmark" hidden>
       <h3>ScanNet200 · Class-sensitive segmentation</h3>
@@ -209,7 +209,7 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
           <tr><th scope="row">EmbodiedDINO</th><td>27.6</td><td>39.3</td><td>48.1</td></tr>
         </tbody>
       </table>
-      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=6">Table 2</a> · Offline scores are published references. We evaluated all online methods with the same data and evaluator. ¹ Our ESAM-E implementation uses one seed. The last two rows average three seeds.</p>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf?v=ready17#page=6">Table 2</a> · Offline scores are published references. We evaluated all online methods with the same data and evaluator. ¹ Our ESAM-E implementation uses one seed. The last two rows average three seeds.</p>
     </div>
     <div id="transfer" class="benchmark" hidden>
       <h3>Transfer from ScanNet200 without fine-tuning</h3>
@@ -226,12 +226,12 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
           <tr><th scope="row">EmbodiedDINO</th><td>33.6</td><td>14.3</td></tr>
         </tbody>
       </table>
-      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=7">Table 5</a> · The first four rows are published scores. We retested the public ESAM-E checkpoint with our preprocessing. The last two rows average three seeds over 12 SceneNN sequences and 44 3RScan scans.</p>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf?v=ready17#page=7">Table 5</a> · The first four rows are published scores. We retested the public ESAM-E checkpoint with our preprocessing. The last two rows average three seeds over 12 SceneNN sequences and 44 3RScan scans.</p>
     </div>
   </section>
   <section id="ablation">
     <h2>Where do the gains come from?</h2>
-    <p>Adding DINOv2 features in a separate branch improves AP by 0.77 points. Feeding them directly into the 3D decoder at four scales gains 5.73 points. Pooling them by object as well adds another 0.60.</p>
+    <p>Adding DINOv2 features in a separate branch improves AP by 0.77 points. Feeding them directly into the 3D decoder at four scales gains 5.73 points. Pooling them by object as well adds another 0.60, bringing AP from 50.41 to 51.01.</p>
     <figure class="bars">
       <figcaption>Class-agnostic AP gain over the matched baseline (44.68 AP)</figcaption>
       <div><span>Separate branch</span><i style="--bar:11%"></i><b>+0.77</b></div>
@@ -239,7 +239,8 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
       <div><span>Point features</span><i style="--bar:81.86%"></i><b>+5.73</b></div>
       <div><span>EmbodiedDINO</span><i style="--bar:90.57%"></i><b>+6.34</b></div>
     </figure>
-    <p class="note">ScanNet200, three seeds · The separate branch matches the parameter count of the point-level path. See <a href="assets/EmbodiedDINO.pdf#page=7">Table 4</a> and Table A3 for the full ablations and per-seed results.</p>
+    <p class="note">ScanNet200, three seeds · The separate branch matches the parameter count of the point-level path. See <a href="assets/EmbodiedDINO.pdf?v=ready17#page=6">Table 4</a> and <a href="assets/EmbodiedDINO.pdf?v=ready17#page=12">Table A3</a> for the full ablations and per-seed results.</p>
+    <p class="note">The <a href="https://github.com/Xin200203/EmbodiedDINO#running-the-code">public training example</a> covers point-level fusion. The full model also pools features within each mask.</p>
   </section>
   <section id="bibtex">
     <div class="citehead"><h2>Citation</h2><button id="copy">Copy BibTeX</button></div>
