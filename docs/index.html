@@ -96,6 +96,25 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
  td,th{padding:10px 3px}table,thead{font-size:13px}pre{font-size:12px}
 }
 @media(max-width:375px){.links a{padding:0 10px;font-size:13px}.links svg{width:14px}.views h2{font-size:13px}}
+.comparisons{display:flex;gap:clamp(15px,3vw,38px);border-bottom:1px solid var(--line);margin:19px 0 24px}
+.comparisons button{font-weight:550;font-size:16px;min-height:46px;border-bottom:2px solid transparent;color:var(--muted)}
+.comparisons button[aria-pressed=true],.comparisons button:hover{color:var(--blue);border-color:currentColor}
+.benchmark h3{font-size:20px;letter-spacing:-.02em;margin:0}
+.benchmark p{margin-top:9px}
+.benchmark .group th{color:var(--muted);font-size:.9em;font-weight:600;padding-top:20px}
+.divider>*{border-top:2px solid #a3abb7}
+.bars{margin:25px 0 20px}
+.bars div{display:grid;align-items:center;grid-template-columns:10em 1fr 3.5em;gap:12px;margin-top:14px;font-size:16px;font-variant-numeric:tabular-nums}
+.bars i{height:14px;width:var(--bar);background:#aabbdc;border-radius:0 3px 3px 0}
+.bars b{text-align:right;font-weight:550}
+.bars div:last-child{color:var(--blue);font-weight:600}
+.bars div:last-child i{background:currentColor}
+@media(max-width:600px){
+ .comparisons{gap:0;justify-content:space-between;margin-top:12px}
+ .comparisons button{font-size:clamp(11px,3.55vw,15px)}
+ .benchmark h3{font-size:18px}
+ .bars div{font-size:13px;grid-template-columns:8.4em 1fr 3.2em;gap:6px}
+}
 </style>
 </head>
 <body>
@@ -156,16 +175,76 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
     </figure>
   </section>
   <section id="results">
-    <h2>Results on ScanNet200</h2>
-    <p>Across three training seeds, EmbodiedDINO improves class-agnostic AP by <strong>6.34 points</strong> and class-sensitive AP by <strong>12.45 points</strong> over the matched baseline.</p>
-    <table aria-label="ScanNet200 validation average precision, three-seed means">
-      <thead><tr><th scope="col">Method</th><th scope="col">Class-agnostic AP</th><th scope="col">AP · 198 classes</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Matched baseline</th><td>44.68</td><td>15.13</td></tr>
-        <tr><th scope="row">EmbodiedDINO</th><td>51.01</td><td>27.58</td></tr>
-      </tbody>
-    </table>
-    <p class="note">Colors denote instance IDs within each view. The replay shows one validation scene (scene0458_00, seed 7). The <a href="assets/EmbodiedDINO.pdf">paper and appendix</a> report the full evaluation, including a zero-shot gain on SceneNN and no clear gain on 3RScan.</p>
+    <h2>How well does it segment a room?</h2>
+    <div class="comparisons" aria-label="Evaluation settings" role="group">
+      <button aria-controls="agnostic" aria-pressed="true">Object masks</button>
+      <button aria-controls="classes" aria-pressed="false">198 classes</button>
+      <button aria-controls="transfer" aria-pressed="false">Zero-shot transfer</button>
+    </div>
+    <div id="agnostic" class="benchmark">
+      <h3>ScanNet200 · Class-agnostic segmentation</h3>
+      <p>EmbodiedDINO reaches <strong>51.0 AP</strong> on 312 validation scenes. That is 4.8 points above AutoSeg3D-E, the strongest published online result in this comparison.</p>
+      <table aria-label="Class-agnostic ScanNet200 results, Table 1">
+        <thead><tr><th scope="col">Online method</th><th scope="col">AP</th><th scope="col">AP50</th><th scope="col">AP25</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SAM3D</th><td>20.2</td><td>35.7</td><td>55.5</td></tr>
+          <tr><th scope="row">ESAM</th><td>42.2</td><td>63.7</td><td>79.6</td></tr>
+          <tr><th scope="row">ESAM-E</th><td>43.4</td><td>65.4</td><td>80.9</td></tr>
+          <tr><th scope="row">AutoSeg3D</th><td>45.5</td><td>66.7</td><td>81.0</td></tr>
+          <tr><th scope="row">AutoSeg3D-E</th><td>46.2</td><td>67.9</td><td>81.7</td></tr>
+          <tr class="divider"><th scope="row">Matched baseline</th><td>44.7</td><td>66.0</td><td>80.7</td></tr>
+          <tr><th scope="row">EmbodiedDINO</th><td>51.0</td><td>72.3</td><td>83.8</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=6">Table 1</a> · The first five rows are published results. We trained the last two methods under the same protocol and report the mean across three seeds.</p>
+    </div>
+    <div id="classes" class="benchmark" hidden>
+      <h3>ScanNet200 · Class-sensitive segmentation</h3>
+      <p>When a prediction needs both the right mask and the right label, AP rises from 15.13 to 27.58. The <strong>12.45-point gain</strong> is measured against our matched baseline.</p>
+      <table aria-label="Class-sensitive ScanNet200 results, Table 2">
+        <thead><tr><th scope="col">Method</th><th scope="col">AP</th><th scope="col">AP50</th><th scope="col">AP25</th></tr></thead>
+        <tbody>
+          <tr class="group"><th colspan="4">Offline · full scene available</th></tr>
+          <tr><th scope="row">Mask3D</th><td>27.4</td><td>37.0</td><td>42.3</td></tr>
+          <tr><th scope="row">OneFormer3D</th><td>30.6</td><td>40.8</td><td>45.4</td></tr>
+          <tr><th scope="row">SegDINO3D</th><td>40.2</td><td>52.4</td><td>58.6</td></tr>
+          <tr class="group"><th colspan="4">Online · observations up to the current frame</th></tr>
+          <tr><th scope="row">ESAM-E¹</th><td>14.0</td><td>20.9</td><td>28.0</td></tr>
+          <tr><th scope="row">Matched baseline</th><td>15.1</td><td>22.2</td><td>28.3</td></tr>
+          <tr><th scope="row">EmbodiedDINO</th><td>27.6</td><td>39.3</td><td>48.1</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=6">Table 2</a> · Offline scores are published references. We evaluated all online methods with the same data and evaluator. ¹ Our ESAM-E implementation uses one seed. The last two rows average three seeds.</p>
+    </div>
+    <div id="transfer" class="benchmark" hidden>
+      <h3>Transfer from ScanNet200 without fine-tuning</h3>
+      <p>On SceneNN, EmbodiedDINO gains <strong>6.0 AP</strong> over the matched baseline. On 3RScan, the 0.1-point difference falls within the uncertainty of the estimate.</p>
+      <table aria-label="Class-agnostic zero-shot AP, Table 5">
+        <thead><tr><th scope="col">Method</th><th scope="col">SceneNN AP</th><th scope="col">3RScan AP</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">ESAM</th><td>28.8</td><td>14.1</td></tr>
+          <tr><th scope="row">ESAM-E</th><td>28.6</td><td>13.9</td></tr>
+          <tr><th scope="row">AutoSeg3D</th><td>29.7</td><td>16.0</td></tr>
+          <tr><th scope="row">AutoSeg3D-E</th><td>30.2</td><td>16.8</td></tr>
+          <tr class="divider"><th scope="row">ESAM-E (retested)</th><td>27.3</td><td>17.4</td></tr>
+          <tr><th scope="row">Matched baseline</th><td>27.6</td><td>14.2</td></tr>
+          <tr><th scope="row">EmbodiedDINO</th><td>33.6</td><td>14.3</td></tr>
+        </tbody>
+      </table>
+      <p class="note"><a href="assets/EmbodiedDINO.pdf#page=7">Table 5</a> · The first four rows are published scores. We retested the public ESAM-E checkpoint with our preprocessing. The last two rows average three seeds over 12 SceneNN sequences and 44 3RScan scans.</p>
+    </div>
+  </section>
+  <section id="ablation">
+    <h2>Where do the gains come from?</h2>
+    <p>Adding DINOv2 features in a separate branch improves AP by 0.77 points. Feeding them directly into the 3D decoder at four scales gains 5.73 points. Pooling them by object as well adds another 0.60.</p>
+    <figure class="bars">
+      <figcaption>Class-agnostic AP gain over the matched baseline (44.68 AP)</figcaption>
+      <div><span>Separate branch</span><i style="--bar:11%"></i><b>+0.77</b></div>
+      <div><span>Object features</span><i style="--bar:74.86%"></i><b>+5.24</b></div>
+      <div><span>Point features</span><i style="--bar:81.86%"></i><b>+5.73</b></div>
+      <div><span>EmbodiedDINO</span><i style="--bar:90.57%"></i><b>+6.34</b></div>
+    </figure>
+    <p class="note">ScanNet200, three seeds · The separate branch matches the parameter count of the point-level path. See <a href="assets/EmbodiedDINO.pdf#page=7">Table 4</a> and Table A3 for the full ablations and per-seed results.</p>
   </section>
   <section id="bibtex">
     <div class="citehead"><h2>Citation</h2><button id="copy">Copy BibTeX</button></div>
@@ -180,6 +259,15 @@ footer{max-width:900px;margin:48px auto 0;padding:25px 0 48px;border-top:1px sol
   <footer><a href="assets/EmbodiedDINO-code.zip" download>Download code (.zip)</a><a href="mailto:wfge@fudan.edu.cn">* Corresponding author</a></footer>
 </main>
 <script>
+const comparisons = document.querySelectorAll('.comparisons button');
+comparisons.forEach(button => {
+  button.onclick = () => {
+    comparisons.forEach(item => {
+      item.setAttribute('aria-pressed', item === button);
+      document.getElementById(item.getAttribute('aria-controls')).hidden = item !== button;
+    });
+  };
+});
 const demo = document.querySelector('.demo');
 const clips = [...demo.querySelectorAll('video')];
 const frames = [...demo.querySelectorAll('[data-step]')];
